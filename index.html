@@ -4565,7 +4565,7 @@ setTimeout(()=>{try{CD.shisa.pe='시사가 파티에 있고 생존해 있는 동
 
 // ===== v1.32 AUTO 2종 (전투 모드 / 완전 자동모드) · 턴제 이동 간극 =====
 // 이동 간극: 직전 행동이 '이동'뿐이면(HP 변화·피해 표시·처치 없음) 다음 캐릭터까지의 대기를 절반으로. 공격·스킬 뒤의 간극은 그대로.
-const MVK=.3; // v3.2: 교전 중 이동 뒤 대기 30%
+const MVK=.39; // v3.2: 교전 중 이동 뒤 대기 39% (속도감 6단계)
 function mvSig(){let h=P.hp;COMPS.forEach(c=>{h+=c.hp*7});G.ents.forEach(e=>{h+=e.hp*13});return h+'|'+(G.fxN|0)+'|'+G.ents.length+'|'+COMPS.length}
 const mvFull=()=>G.auto&&autoMode()==='full';
 // 완전 자동: 피해가 오가기 전까지(이동뿐인 턴) 캐릭터 사이 대기 0 → 탐험처럼 한 번에 이어서 움직임. 순서·계산은 그대로.
@@ -4822,7 +4822,7 @@ function act(dx,dy){
   P.guard=0;COMPS.forEach(c=>c.guard=0);updVis();refresh();
   if(P.hp<=0)die();else endTurn();refresh();
   lockUntil=performance.now()+DUR*0.92*(G.auto?1/1.2:1);return}
- const AS=G.auto?1/1.2:1,tph=Math.round((atkd?HIT_TPH:TPH)*AS),EGAP=Math.round(230*AS),engF=e=>Math.min(cheb(e,P),...COMPS.map(c=>cheb(e,c)))<=7,engN=G.ents.filter(engF).length;lockUntil=performance.now()+tph*2+(DUR*(G._fa&&!atkd?0.35:0.7)+(atkd?60:0))*AS+(engN>1?(engN-1)*EGAP:0)+(COMPS.length?(CGAP0+(COMPS.length-1)*CGAP)*AS:0);
+ const AS=G.auto?1/1.2:1,tph=Math.round((atkd?HIT_TPH:TPH)*AS),EGAP=Math.round(230*AS),engF=e=>Math.min(cheb(e,P),...COMPS.map(c=>cheb(e,c)))<=7,engN=G.ents.filter(engF).length;lockUntil=performance.now()+tph*2+(DUR*(G._fa&&!atkd?0.5:0.7)+(atkd?60:0))*AS+(engN>1?(engN-1)*EGAP:0)+(COMPS.length?(CGAP0+(COMPS.length-1)*CGAP)*AS:0);
  updVis();refresh();
  // 행동 순서: 리더 → 동료 → 적
  setTimeout(()=>{if(!alive())return;companionSeq(alive,()=>{updVis();refresh();
@@ -6258,7 +6258,7 @@ function frame(){
  const now=performance.now();
  ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
  if(running){
-  const lerp=(o)=>{const u=Math.min(1,(now-o.t0)/((G.auto?DUR/1.2:DUR)*(G._fa?.5:1)));o.u=u;o.dx=o.fx+(o.x-o.fx)*u;o.dy=o.fy+(o.y-o.fy)*u};
+  const lerp=(o)=>{const u=Math.min(1,(now-o.t0)/((G.auto?DUR/1.2:DUR)*(G._fa?.72:1)));o.u=u;o.dx=o.fx+(o.x-o.fx)*u;o.dy=o.fy+(o.y-o.fy)*u};
   buildTint();pump();lerp(P);COMPS.forEach(lerp);G.ents.forEach(lerp);const dtf=Math.min(50,now-(G.lastT||now));G.lastT=now;
   P.hit*=.85;COMPS.forEach(c=>c.hit*=.85);G.ents.forEach(e=>e.hit*=.8);
   const sh=G.shake;G.shake=sh*.84<.3?0:sh*.84;let bx=P.dx*TS-cv.width/2+TS/2,by=P.dy*TS-cv.height/2+TS/2;
