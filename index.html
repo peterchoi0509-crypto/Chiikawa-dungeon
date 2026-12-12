@@ -709,7 +709,7 @@ for(const k in SPR2){const i=new Image();i.onload=()=>{loaded2++};i.src=SPR2[k];
 const rnd=n=>Math.floor(Math.random()*n);
 // ===== 개별 레벨 시스템 (v2) =====
 const DGREC={1:3,2:4,3:8,4:13,5:17,6:21,7:25,8:29,9:33}; // 던전별 최소 권장 레벨 (null=보정 없음)
-const needExp=l=>Math.round((l<=5?.45:.60)*(l*l+31*l));
+const needExp=l=>{const b=Math.round((l<=5?.45:.60)*(l*l+31*l));return l>=30?Math.round(b*1.5):b}; // v1.37: Lv.30→31부터 필요 경험치 ×1.5 (최종값에 1회)
 function CLV(id){G.cl=G.cl||{};return G.cl[id]||(G.cl[id]={lv:1,exp:0})}
 const LV=id=>CLV(id).lv;
 function expMult(id,leaderLv){const g=(id!==LDR()&&leaderLv-LV(id)>=5)?1.5:1,r=DGREC[G.dg],d=(r&&LV(id)<r)?2:1,fc=(G.dg&&!stClr(G.dg))?1.25:1;return {g,d,fc,m:g*d*fc}}
@@ -1117,7 +1117,7 @@ const SPECN={chiikawa:'피해 감소 및 적 제압',kurimanju:'높은 생존력
 const skName=(id,s)=>s===0?SKN(id):SKD2[id][s].n;
 const skIco=(id,s)=>s===0?ULTICO[id]:SKD2[id][s].ico;
 const learned=(id,s)=>LV(id)>=SLVL[s];
-const ppMax=(id,s)=>s===0?5:SKD2[id][s].pp+uqPP(id); // 카니 고유 아이템: 일반 기술 최대 PP +2 (필살기 제외)
+const ppMax=(id,s)=>s===0?(vxUltPP(id)||5):SKD2[id][s].pp+uqPP(id); // 카니 고유 아이템: 일반 기술 최대 PP +2 (필살기 제외)
 function ppGet(id,s){if(!learned(id,s))return 0;const a=G.pp&&G.pp[id],v=a&&a[s];return v==null?ppMax(id,s):Math.max(0,Math.min(ppMax(id,s),v))}
 function ppSet(id,s,v){G.pp=G.pp||{};const a=G.pp[id]=G.pp[id]||[null,null,null,null];a[s]=Math.max(0,Math.min(ppMax(id,s),v))}
 function ppUse(id,s){ppSet(id,s,ppGet(id,s)-1)}
@@ -4838,7 +4838,7 @@ MONK.push('ele');MONK.sort((a,b)=>MON[a].no-MON[b].no);
 const VARS={
  chiikawa_b:{base:'chiikawa',n:'용감한 치이카와',role:'공격형',ref:'usagi',hp:1.15,atk:1.00,crit:.10},
  hachi_b:{base:'hachi',n:'용감한 하치와레',role:'공격형',ref:'usagi',hp:1.00,atk:1.05,crit:.15},
- usagi_m:{base:'usagi',n:'마법사 우사기',role:'공격형',ref:'usagi',hp:.90,atk:1.00,crit:.05},
+ usagi_m:{base:'usagi',n:'마법사 우사기',role:'공격형',ref:'usagi',hp:.81,atk:1.00,crit:.05}, // v1.37: 순수 HP 90% → ×0.9 = 81%
  usagi_s:{base:'usagi',n:'산타 우사기',role:'지원형',ref:'hachi',hp:1.05,atk:1.00,crit:.05},
  shisa_g:{base:'shisa',n:'황금기사 시사',role:'방어형',ref:'kurimanju',hp:1.10,atk:1.00,crit:.05},
  momonga_d:{base:'momonga',n:'악마 모몽가',role:'공격형',ref:'usagi',hp:.95,atk:1.05,crit:.10},
@@ -4901,8 +4901,8 @@ const VSK={
   ult:{n:'어떻게든 해낼 거야!',ico:'⚔️',k:'adj',a:[.55,.65,.75,.85,.95],hits:4},
   sk:[{n:'에잇! 에잇!',pp:25,a:.7,hits:2,ico:'🗡️',k:'adj'},{n:'좋은 생각이 났어!',pp:10,d:.15,c:.15,t:3,ico:'💡',k:'self'},{n:'빈틈 발견!',pp:8,a:1.6,v:.1,t:3,ico:'🎯',k:'adj'}]},
  usagi_m:{psv:{n:'신비한 마력',eff:'2칸 이상 떨어진 적에게 주는 직접 피해가 늘어난다.',cond:'리더·동료일 때 모두 적용',nrm:'직접 피해 +10%',mst:'직접 피해 +15%'},
-  ult:{n:'하아~? 쀼릿!!',ico:'🌟',k:'vr4',a:[1.8,2.1,2.4,2.7,3],a2:[.9,1.05,1.2,1.35,1.5]},
-  sk:[{n:'야하!',pp:25,a:1.15,ico:'✨',k:'rng'},{n:'푸루루루!',pp:8,a:1,ico:'🌀',k:'rng'},{n:'우라~ 펑!!',pp:6,a:1.4,ico:'🔥',k:'rng'}]},
+  ult:{n:'하아~? 쀼릿!!',ico:'🌟',k:'vr4',a:[1.8,2.1,2.4,2.7,3],a2:[.9,1.05,1.2,1.35,1.5],pp:3},
+  sk:[{n:'야하!',pp:15,a:1.15,ico:'✨',k:'rng'},{n:'푸루루루!',pp:5,a:1,ico:'🌀',k:'rng'},{n:'우라~ 펑!!',pp:6,a:1.4,ico:'🔥',k:'rng'}]}, // v1.37: PP 15/5/6 · 필살기 3
  usagi_s:{psv:{n:'메리 크리스마스!',eff:'새로운 층에 처음 도착하면 확률로 일반 소비 아이템(회복약·주먹밥·일반 PP 포션 중 1개)을 얻는다.',cond:'리더·동료일 때 모두 적용 (가방에 빈칸이 있을 때)',nrm:'확률 10%',mst:'확률 20%'},
   ult:{n:'우라! 메리 크리스마스!',ico:'🎄',k:'self',n2:[2,2,3,3,3]},
   sk:[{n:'선물 투척!',pp:25,a:1.05,ico:'🎁',k:'adj'},{n:'야하~ 선물이야!',pp:8,ico:'🎀',k:'self'},{n:'깜짝 선물!',pp:5,ico:'🎉',k:'vpp'}]},
@@ -4959,10 +4959,10 @@ const VFN={
   (o,isL)=>{const id=oid(o);vxDm(id,.15,3);xbSet(id,'crit',.15,3);fx(o.x,o.y-.6,'번뜩!','#ffe28a',24);msg(CD[id].n+': 3턴 동안 직접 피해 +15% · 기본 공격 치명타 +15%p!')},
   (o,isL,tg)=>{tg=tg||pickAdj(o);vxHit(o,isL,tg,1.6,'#bfe0ff');if(tg&&tg.hp>0){vxDUp(tg,.1,3);fx(tg.x,tg.y-.8,'빈틈!','#ffd0a0',22)}}],
  usagi_m:[
-  (o,isL,tg)=>{const id=oid(o),u=VSK.usagi_m.ult,g=VUG(id);tg=vxPickR(o,4,tg);if(!tg)return false;fx(o.x,o.y-.4,u.n,'#ffd86b',isL?30:26);const nb=G.ents.filter(e=>e!==tg&&cheb(e,tg)===1);glow(tg.x,tg.y,'255,200,120',800);vxHit(o,isL,tg,u.a[g],'#ffb86b');for(const e of nb)vxHit(o,isL,e,u.a2[g],'#ffd0a0')},
+  (o,isL,tg)=>{const id=oid(o),u=VSK.usagi_m.ult,g=VUG(id);tg=vxPickR(o,4,tg);if(!tg)return false;fx(o.x,o.y-.4,u.n,'#ffd86b',isL?30:26);const nb=G.ents.filter(e=>e!==tg&&cheb(e,tg)===1);glow(tg.x,tg.y,'255,200,120',800);G._vxAoe=1;try{vxHit(o,isL,tg,u.a[g],'#ffb86b');for(const e of nb)vxHit(o,isL,e,u.a2[g],'#ffd0a0')}finally{G._vxAoe=0}},
   (o,isL,tg)=>{tg=vxPickR(o,3,tg);if(!tg)return false;vxHit(o,isL,tg,1.15,'#d9c2ff')},
   (o,isL,tg)=>{tg=vxPickR(o,3,tg);if(!tg)return false;vxHit(o,isL,tg,1,'#d9c2ff');if(tg.hp>0){if(!tg.boss){tg.stn=1;fx(tg.x,tg.y-.6,'봉쇄!','#d9a0ff',22);msg('적의 다음 행동을 봉쇄했다!')}else if(Math.random()<.3){tg.stT=Math.max(tg.stT|0,1);fx(tg.x,tg.y-.6,'봉쇄!','#d9a0ff',22);msg('보스의 다음 행동을 봉쇄했다!')}else{fx(tg.x,tg.y-.6,'저항!','#ffffff',20)}}},
-  (o,isL,tg)=>{tg=vxPickR(o,3,tg);if(!tg)return false;const nb=G.ents.filter(e=>e!==tg&&cheb(e,tg)===1);vxHit(o,isL,tg,1.4,'#ffb86b');for(const e of nb)vxHit(o,isL,e,1.4,'#ffb86b')}],
+  (o,isL,tg)=>{tg=vxPickR(o,3,tg);if(!tg)return false;const nb=G.ents.filter(e=>e!==tg&&cheb(e,tg)===1);G._vxAoe=1;try{vxHit(o,isL,tg,1.4,'#ffb86b');for(const e of nb)vxHit(o,isL,e,1.4,'#ffb86b')}finally{G._vxAoe=0}}],
  usagi_s:[
   (o,isL)=>{const id=oid(o),u=VSK.usagi_s.ult,n=u.n2[VUG(id)];fx(o.x,o.y-.4,u.n,'#ff6b6b',isL?30:26);const a=[0,1,2,3,4];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}a.slice(0,n).forEach(i=>vxGift(i,o))},
   (o,isL,tg)=>{tg=tg||pickAdj(o);vxHit(o,isL,tg,1.05,'#ff9a9a')},
@@ -4999,6 +4999,7 @@ const VFN={
 // ----- 표 바꿔 끼우기 (SKD2 · SKX · SKK · PSV · LSK · ULTICO) -----
 const SKD2O={},SKXO={},SKKO={},PSVO={},LSKO={},UICO={};for(const id in SKD2){SKD2O[id]=SKD2[id];SKXO[id]=SKX[id];SKKO[id]=SKK[id];PSVO[id]=PSV[id];LSKO[id]=LSK[id];UICO[id]=ULTICO[id]}
 const VSKD={},VSKK={};for(const k of VKEYS){const v=VSK[k];VSKD[k]=[null,...v.sk.map(s=>Object.assign({},s))];VSKK[k]=[v.ult.k,...v.sk.map(s=>s.k)]}
+function vxUltPP(id){const k=vxOf(id);return k&&VSK[k].ult.pp||null}
 function vxUltN(id){const k=vxOf(id);return k?VSK[k].ult.n:null}
 {const f0=vxApply;vxApply=function(){for(const id in SKD2O){const k=vxOf(id);SKD2[id]=k?VSKD[k]:SKD2O[id];SKX[id]=k?VFN[k]:SKXO[id];SKK[id]=k?VSKK[k]:SKKO[id];PSV[id]=k?VSK[k].psv:PSVO[id];LSK[id]=k?VSK[k].ult.n:LSKO[id];ULTICO[id]=k?VSK[k].ult.ico:UICO[id]}return f0()}}
 {const f0=vxSet;vxSet=function(id,k){const prev=VX().form[id]||null,r=f0(id,k);if(r&&prev!==(k||null)&&G.pp)delete G.pp[id];return r}}
@@ -5016,6 +5017,7 @@ function vxUltN(id){const k=vxOf(id);return k?VSK[k].ult.n:null}
  if(xbT('_p','vdm')>0&&partyIds().includes(who))m*=1.15;
  if(k==='chiikawa_b'){const o=vxObj(who);if(o&&o.hp<=o.mhp*.5)m*=vxMst(who)?1.3:1.2}
  if(k==='kurimanju_c'&&!G._vsk&&G.vxCarb&&G.vxCarb[who]){m*=vxMst(who)?1.35:1.25;if(real){G.vxCarb[who]=0;const o=vxObj(who);if(o)fx(o.x,o.y-.8,'탄산 충전!','#9fd8ff',20)}}
+ if(G._vxAoe&&e.boss&&k==='usagi_m')m*=.8; // v1.37: 마법사 우사기 광역(스킬3·필살기)의 보스 피해 ×0.8
  if(m!==1)r=Math.max(1,Math.round(r*m));
  if(real&&k==='momonga_d'&&e.hp>0){const o=vxObj(who);if(o&&o.hp>0){const ul=G._vult&&G._vult.id===who,rate=ul?G._vult.r:(vxMst(who)?.12:.08),cap=Math.round(o.mhp*(ul?.35:.1)),key=(G.tn|0)+':'+who+':'+(ul?1:0);
    if(!G._vls||G._vls.key!==key)G._vls={key,acc:0};const h=Math.min(Math.round(Math.min(r,e.hp)*rate),cap-G._vls.acc,o.mhp-o.hp);if(h>0){G._vls.acc+=h;o.hp+=h;fx(o.x,o.y-.7,'+'+h,'#c070ff',20)}}}
@@ -5075,7 +5077,7 @@ function vxPlan(c){const id=c.id,k=vxOf(id),adj=adjEn(c),hpR=c.hp/c.mhp,bs=bossN
 function vxUltTxt(k,g){const u=VSK[k].ult;switch(k){
  case 'chiikawa_b':return '인접한 모든 적에게 공격력 '+VPC(u.a[g])+'% 피해 · '+u.t+'턴 동안 받는 직접 피해 '+VPC(u.r[g])+'% 감소';
  case 'hachi_b':return '인접한 적 1체에게 공격력 '+VPC(u.a[g])+'% 피해 '+u.hits+'회';
- case 'usagi_m':return '4칸 이내 적 1체에게 공격력 '+VPC(u.a[g])+'%, 그 주변 1칸의 적에게 '+VPC(u.a2[g])+'% 피해 (벽 너머 불가)';
+ case 'usagi_m':return '4칸 이내 적 1체에게 공격력 '+VPC(u.a[g])+'%, 그 주변 1칸의 적에게 '+VPC(u.a2[g])+'% 피해 (벽 너머 불가 · 보스에게는 최종 피해 80%)';
  case 'usagi_s':return '서로 다른 선물 효과 '+u.n2[g]+'개 발동 (HP 10% 회복 · 포만도 +10 · 파티 피해 +15% · 받는 피해 -15% · 일반 기술 PP +1)';
  case 'shisa_g':return '파티원마다 최대 HP의 '+VPC(u.s[g])+'% 보호막 ('+u.t+'턴)';
  case 'momonga_d':return '인접한 모든 적에게 공격력 '+VPC(u.a[g])+'% 피해 · 준 피해의 '+VPC(u.ls[g])+'% 흡혈 (최대 HP 35%까지)';
@@ -5085,7 +5087,7 @@ function vxUltTxt(k,g){const u=VSK[k].ult;switch(k){
 const VSTXT={
  chiikawa_b:['인접한 적 1체에게 공격력 140% 피해','3턴 동안 자신의 직접 피해 +20%','인접한 모든 적에게 공격력 155% 피해'],
  hachi_b:['인접한 적 1체에게 공격력 70% 피해 2회','3턴 동안 자신의 직접 피해 +15% · 기본 공격 치명타 +15%p','인접한 적 1체에게 공격력 160% 피해 · 3턴 동안 그 적이 받는 직접 피해 +10%'],
- usagi_m:['3칸 이내 적 1체에게 공격력 115% 피해 (벽 너머 불가)','3칸 이내 적 1체에게 공격력 100% 피해 · 다음 행동 1회 봉쇄 (보스는 30%)','3칸 이내 적 1체와 그 주변 1칸의 적에게 공격력 140% 피해'],
+ usagi_m:['3칸 이내 적 1체에게 공격력 115% 피해 (벽 너머 불가)','3칸 이내 적 1체에게 공격력 100% 피해 · 다음 행동 1회 봉쇄 (보스는 30%)','3칸 이내 적 1체와 그 주변 1칸의 적에게 공격력 140% 피해 (보스에게는 최종 피해 80%)'],
  usagi_s:['인접한 적 1체에게 공격력 105% 피해','무작위 선물 효과 1개 발동','다른 동료 1명의 무작위 일반 기술 PP +2 (필살기·PP 회복 기술 제외)'],
  shisa_g:['인접한 적 1체에게 공격력 110% 피해','동료 1명이 받는 직접 피해의 50%를 3턴 동안 대신 받기 (기사의 책임과 높은 수치 하나만)','3턴 동안 근접 공격을 받으면 공격력 70%로 반격 (턴당 1회)'],
  momonga_d:['인접한 적 1체에게 공격력 140% 피해','인접한 적 1체에게 공격력 120% 피해 · 3턴 동안 그 적의 공격력 15% 감소','3칸 이내 적 1체가 받는 직접 피해 +20% (3턴)'],
@@ -5094,8 +5096,8 @@ const VSTXT={
  rakko_h:['인접한 적 1체에게 공격력 105% 피해','포만도 +12','다른 동료들의 일반 기술 PP 각각 +1 (필살기·PP 회복 기술 제외)']};
 {const f0=skEff;skEff=function(id,sl){const k=vxOf(id);if(!k)return f0(id,sl);return vxUltTxt(k,sl==null?VUG(id):Math.max(0,Math.min(4,sl-1)))}}
 {const f0=skEff2;skEff2=function(id,s){const k=vxOf(id);if(!k||s===0)return f0(id,s);return VSTXT[k][s-1]}}
-{const f0=skRows;skRows=function(id,s,ref){const k=vxOf(id);if(!k)return f0(id,s,ref);return [['효과',vxUltTxt(k,Math.max(0,Math.min(4,(s|0)-1)))],['최대 PP',5]]}}
-{const f0=skRows2;skRows2=function(id,s,ref){const k=vxOf(id);if(!k)return f0(id,s,ref);if(s===0)return [['효과',vxUltTxt(k,VUG(id))],['단계','Lv.1~9 / 10~19 / 20~29 / 30~39 / 40+'],['최대 PP',5]];const g=SKD2[id][s];return [['습득 레벨','Lv.'+SLVL[s]],['최대 PP',g.pp],['효과',VSTXT[k][s-1]]]}}
+{const f0=skRows;skRows=function(id,s,ref){const k=vxOf(id);if(!k)return f0(id,s,ref);return [['효과',vxUltTxt(k,Math.max(0,Math.min(4,(s|0)-1)))],['최대 PP',VSK[k].ult.pp||5]]}}
+{const f0=skRows2;skRows2=function(id,s,ref){const k=vxOf(id);if(!k)return f0(id,s,ref);if(s===0)return [['효과',vxUltTxt(k,VUG(id))],['단계','Lv.1~9 / 10~19 / 20~29 / 30~39 / 40+'],['최대 PP',VSK[k].ult.pp||5]];const g=SKD2[id][s];return [['습득 레벨','Lv.'+SLVL[s]],['최대 PP',g.pp],['효과',VSTXT[k][s-1]]]}}
 {const f0=buffsOf;buffsOf=function(id){const a=f0(id);if(!vxOf(id))return a;const add=(n,t)=>{if(t>0&&!a.some(z=>z.n===n))a.push({n,t})};const k=vxOf(id),S=VSKD[k];
  add(S[2].n,xbT(id,'dm'));add(S[3].n,xbT(id,'vct'));add(VSK[k].ult.n,xbT(id,'red'));add('선물: 피해 +15%',xbT('_p','vdm'));add('선물: 받는 피해 -15%',xbT('_p','vred'));add('축복',xbT('_p','vreg'));
  const sh=G.vxSh&&G.vxSh[id];if(sh&&sh.t>0)add('보호막 '+sh.v,sh.t);return a}}
@@ -5282,7 +5284,7 @@ function vxDexDetail(k){const v=VARS[k],S=VSK[k],own=vxHas(k),b=v.base,lv=LV(b),
  h+=`<div class="dsec"><div class="dsh">패시브 · ${S.psv.n}</div><div class="dd">${S.psv.eff}</div><div class="dd"><small>${S.psv.cond}</small></div><div class="dd">일반: ${S.psv.nrm} · <b>MASTER</b>: ${S.psv.mst}</div></div>`;
  h+=`<div class="dsec"><div class="dsh">일반 기술</div>`+S.sk.map((s,i)=>`<div class="dd">${s.ico} <b>${s.n}</b> <small>Lv.${SLVL[i+1]} 습득 · PP ${s.pp}</small><br>${VSTXT[k][i]}</div>`).join('')+`</div>`;
  const gl=['Lv.1~9','Lv.10~19','Lv.20~29','Lv.30~39','Lv.40+'],cg=VUG(b);
- h+=`<div class="dsec"><div class="dsh">필살기 · ${S.ult.ico} ${S.ult.n} <small>PP 5</small></div>`+gl.map((l,i)=>`<div class="dd" ${i===cg?'style="font-weight:800;color:#c04a80"':''}>${i===cg?'▶ ':''}${l}: ${vxUltTxt(k,i)}</div>`).join('')+`</div>`;
+ h+=`<div class="dsec"><div class="dsh">필살기 · ${S.ult.ico} ${S.ult.n} <small>PP ${S.ult.pp||5}</small></div>`+gl.map((l,i)=>`<div class="dd" ${i===cg?'style="font-weight:800;color:#c04a80"':''}>${i===cg?'▶ ':''}${l}: ${vxUltTxt(k,i)}</div>`).join('')+`</div>`;
  h+=`<div class="dsec"><div class="dsh">획득 조건</div><div class="dd">특별 의뢰 「${q?q.t:''}」 — ${q?q.goal:''}</div><div class="dd">${own?'✅ 획득 완료':'🔒 미획득'}</div></div>`;
  return h}
 {const f0=dexTab;dexTab=function(){const v=G.dexV||'main';if(v==='vxl')return vxDexList();if(v.startsWith('vx:')&&VARS[v.slice(3)])return vxDexDetail(v.slice(3));return f0()}}
@@ -5310,6 +5312,28 @@ function vxDexDetail(k){const v=VARS[k],S=VSK[k],own=vxHas(k),b=v.base,lv=LV(b),
 .vqi{width:64px;height:64px;image-rendering:pixelated;flex:none}.vqb{flex:1;min-width:0}.vqt{font-weight:800;color:#5a3a4a}.vqn{font-size:13px;color:#7a5a6a;margin:2px 0}.vqd{font-size:12.5px;color:#7a6a74;line-height:1.4}
 .vqs{font-size:11px;padding:1px 6px;border-radius:8px;background:#eee;color:#777;margin-left:4px}.vqs.open{background:#ffe7f1;color:#e0568c}.vqs.prog{background:#e6f0ff;color:#3a6ad0}.vqs.done,.vqs.clear{background:#e3f7e4;color:#2e8b57}.vqbt{flex:none}
 @media (max-width:620px){.vqc{flex-wrap:wrap}.vqi{width:48px;height:48px}.vqbt{width:100%;text-align:right}}`;document.head.appendChild(st)}
+
+// ===== v1.37 성장·전투 밸런스 =====
+// (1) 필요 경험치: needExp 정의에서 Lv.30 이상 ×1.5 (레벨업 판정·게이지·상세 정보가 모두 needExp 하나를 쓴다)
+// (2) 몬스터 처치 경험치 ×0.9 — gainExp는 처치 보상(일반·강화·특수·보스·황금)에서만 호출된다. 퀘스트·첫 클리어 성장 등은 growChar 직접 호출이라 영향 없음.
+const XPK37=.9;
+{const f0=gainExp;gainExp=function(xp){return f0(xp*XPK37)}}
+{const f0=killReward;killReward=function(e,who){const m0=msg;msg=function(t){if(typeof t==='string')t=t.replace(/경험치 (\d+) 획득/,(z,n)=>'경험치 '+Math.round(n*XPK37)+' 획득');return m0(t)};try{return f0(e,who)}finally{msg=m0}}}
+// (3) 추가 생성(리스폰): STAGE 03 이상 기대값 ×1.3 (1차) → 전 스테이지 ×1.5 (2차) = STAGE 02 ×1.5 · STAGE 03~09 ×1.95
+//     층 생성 때 '기본 3마리(유형 배율 포함)'를 넘는 추가 생성분 X를 기존 규칙(확률·맵 유형 배율·최대 수)대로 먼저 뽑고,
+//     추가분 1마리마다 (배율-1) 확률로 1마리를 더 생성한다 → 기대값만 정확히 배율배 (확률·개체 수 이중 상향 없음).
+//     STAGE 01은 고정 배치(추가 생성 확률 0%)라 변화 없음. 늘어난 수가 기존 최대 수에 막힐 때만 최대 수를 1.5배까지 허용.
+const SPW37={s3:1.3,all:1.5,capX:1.5};
+const spw37=dg=>dg<=1?1:(dg>=3?SPW37.s3:1)*SPW37.all;
+{const f0=v2Roll;v2Roll=function(dg,f){const r=f0(dg,f),m=spw37(dg);if(m<=1||!PGEN[dg]||!r)return r;
+ const T=FT3[G.ftype||'normal']||{mI:1,mM:1},base=Math.round(3*(T.mI||1)),c=PGEN[dg],cap=Math.round(Math.round(c.max*(T.mM||1))*SPW37.capX),X=Math.max(0,r.n-base),b=pgBand(dg,f);
+ let add=0;for(let i=0;i<X;i++)if(Math.random()<m-1)add++;
+ let pairs=r.out.filter(k=>k==='pair').length;
+ while(add>0&&r.n<cap){const ks=Object.keys(c.w).filter(k=>c.w[k][b]>0&&!(k==='pair'&&(add<2||pairs>=V2PAIRMAX||r.n+2>cap)));if(!ks.length)break;let tot=0;ks.forEach(k=>tot+=c.w[k][b]);let q=Math.random()*tot,pk=ks[ks.length-1];for(const k of ks){q-=c.w[k][b];if(q<0){pk=k;break}}
+  r.out.push(pk);if(pk==='pair'){pairs++;r.n+=2;add-=2}else{r.n++;add--}}
+ return r}}
+// 방당 최대 몬스터 수: 늘어난 생성 수가 막히는 경우만 영향 (×1.5 이하로 내림)
+for(const k of Object.keys(V2DEN))if(+k>=2)V2DEN[k]=Math.floor(V2DEN[k]*SPW37.capX);
 
 function hachiPass(){
  const inP=LDR()==='hachi'||partyList().includes('hachi');if(!inP)return;
