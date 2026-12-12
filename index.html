@@ -5319,12 +5319,14 @@ function vxDexDetail(k){const v=VARS[k],S=VSK[k],own=vxHas(k),b=v.base,lv=LV(b),
 const XPK37=.9;
 {const f0=gainExp;gainExp=function(xp){return f0(xp*XPK37)}}
 {const f0=killReward;killReward=function(e,who){const m0=msg;msg=function(t){if(typeof t==='string')t=t.replace(/경험치 (\d+) 획득/,(z,n)=>'경험치 '+Math.round(n*XPK37)+' 획득');return m0(t)};try{return f0(e,who)}finally{msg=m0}}}
-// (3) 추가 생성(리스폰): STAGE 03 이상 기대값 ×1.3 (1차) → 전 스테이지 ×1.5 (2차) = STAGE 02 ×1.5 · STAGE 03~09 ×1.95
+// (3) 추가 생성(리스폰): STAGE 03 이상 기대값 ×1.3 (1차) × 던전 층수 배율 (v1.39) = STAGE 02 ×1.2 · STAGE 03 ×1.56 · STAGE 04~09 ×1.82
 //     층 생성 때 '기본 3마리(유형 배율 포함)'를 넘는 추가 생성분 X를 기존 규칙(확률·맵 유형 배율·최대 수)대로 먼저 뽑고,
 //     추가분 1마리마다 (배율-1) 확률로 1마리를 더 생성한다 → 기대값만 정확히 배율배 (확률·개체 수 이중 상향 없음).
-//     STAGE 01은 고정 배치(추가 생성 확률 0%)라 변화 없음. 늘어난 수가 기존 최대 수에 막힐 때만 최대 수를 1.5배까지 허용.
-const SPW37={s3:1.3,all:1.5,capX:1.5};
-const spw37=dg=>dg<=1?1:(dg>=3?SPW37.s3:1)*SPW37.all;
+//     STAGE 01은 고정 배치(추가 생성 확률 0%)라 변화 없음. 늘어난 수가 기존 최대 수에 막힐 때만 최대 수를 1.3배까지 허용.
+// v1.39 재조정: 전 스테이지 ×1.5를 제거하고 던전 전체 층수 기준 배율로 대체 (10층 이하 ×1.2 · 11층 이상 ×1.4) · STAGE 03+ ×1.3(1차)은 유지
+//        최대 수 허용 폭은 1차 조정 기준(+30%)으로 되돌림 → 방당 최대 수는 원래 값 그대로
+const SPW37={s3:1.3,capX:1.3,lo:1.2,hi:1.4};
+const spw37=dg=>dg<=1?1:(dg>=3?SPW37.s3:1)*(LASTFOF(dg)<=10?SPW37.lo:SPW37.hi);
 {const f0=v2Roll;v2Roll=function(dg,f){const r=f0(dg,f),m=spw37(dg);if(m<=1||!PGEN[dg]||!r)return r;
  const T=FT3[G.ftype||'normal']||{mI:1,mM:1},base=Math.round(3*(T.mI||1)),c=PGEN[dg],cap=Math.round(Math.round(c.max*(T.mM||1))*SPW37.capX),X=Math.max(0,r.n-base),b=pgBand(dg,f);
  let add=0;for(let i=0;i<X;i++)if(Math.random()<m-1)add++;
@@ -5332,8 +5334,50 @@ const spw37=dg=>dg<=1?1:(dg>=3?SPW37.s3:1)*SPW37.all;
  while(add>0&&r.n<cap){const ks=Object.keys(c.w).filter(k=>c.w[k][b]>0&&!(k==='pair'&&(add<2||pairs>=V2PAIRMAX||r.n+2>cap)));if(!ks.length)break;let tot=0;ks.forEach(k=>tot+=c.w[k][b]);let q=Math.random()*tot,pk=ks[ks.length-1];for(const k of ks){q-=c.w[k][b];if(q<0){pk=k;break}}
   r.out.push(pk);if(pk==='pair'){pairs++;r.n+=2;add-=2}else{r.n++;add--}}
  return r}}
-// 방당 최대 몬스터 수: 늘어난 생성 수가 막히는 경우만 영향 (×1.5 이하로 내림)
+// 방당 최대 몬스터 수: 늘어난 생성 수가 막히는 경우만 영향 (×1.3 이하로 내림 → 2·3은 그대로)
 for(const k of Object.keys(V2DEN))if(+k>=2)V2DEN[k]=Math.floor(V2DEN[k]*SPW37.capX);
+
+// ===== v1.38 몬스터 소굴 (STAGE 05 이상 일반 던전 · 악몽의 탑 · 모든 맵 유형) =====
+// 층 생성 때 15% 확률로 미발견 방 1개를 소굴로 지정만 해 둔다 (몬스터 없음·표시 없음).
+// 그 방의 암흑 시야가 처음 밝혀지는 순간 1회만: 경고 → 해당 스테이지 일반 몬스터 표에서 5마리 생성 (기존 생성 수·리스폰과 별개).
+const DEN38={p:.15,n:5,minDg:5};
+function denCells(ri){const r=G.rooms[ri];if(!r)return [];const inR=(x,y)=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h,c=[];
+ for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++){if(!G.m[y]||!G.m[y][x]||wall(x,y))continue;if(G.stairs&&x===G.stairs[0]&&y===G.stairs[1])continue;
+  if(G.items.some(z=>z.x===x&&z.y===y)||G.ents.some(z=>z.x===x&&z.y===y))continue;if((G.traps||[]).some(z=>z.x===x&&z.y===y))continue;
+  // 출입구(방 밖 통로와 맞닿은 칸)와 그 바로 옆은 비워 퇴로를 막지 않는다
+  let door=false;for(let j=-2;j<=2&&!door;j++)for(let i=-2;i<=2&&!door;i++){const nx=x+i,ny=y+j;if(!inR(nx,ny)&&G.m[ny]&&G.m[ny][nx]&&!wall(nx,ny)&&Math.max(Math.abs(i),Math.abs(j))<=2){const ax=Math.max(r.x,Math.min(r.x+r.w-1,nx)),ay=Math.max(r.y,Math.min(r.y+r.h-1,ny));if(Math.max(Math.abs(ax-x),Math.abs(ay-y))<=1)door=true}}
+  if(!door)c.push([x,y])}
+ return c}
+function denPick(f){G.den=null;const dg=G.dg|0;if(dg<DEN38.minDg||!running||G.floor===LASTF||(typeof bossNow==='function'&&bossNow()))return;if(Math.random()>=DEN38.p)return;
+ const si=v2RoomOf(P.x,P.y),dm=distMap(P.x,P.y),cand=[];
+ G.rooms.forEach((r,i)=>{if(i===si||r.tr)return;let seen=false;for(let y=r.y-1;y<=r.y+r.h&&!seen;y++)for(let x=r.x-1;x<=r.x+r.w;x++)if(G.seen[y]&&G.seen[y][x]){seen=true;break}if(seen)return;
+  const c=denCells(i).filter(([x,y])=>dm[y]&&dm[y][x]>0);if(c.length>=DEN38.n+2)cand.push(i)});
+ if(!cand.length)return;G.den={ri:cand[rnd(cand.length)],f:G.floor,dg,fired:false}}
+{const f0=spawnV2;spawnV2=function(f){const r=f0(f);try{denPick(f)}catch(_){G.den=null}return r}}
+function denFire(){const D=G.den;if(!D||D.fired||D.f!==G.floor||D.dg!==G.dg)return;const r=G.rooms[D.ri];if(!r)return;
+ let tot=0,vis=0;for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++){if(!G.m[y]||!G.m[y][x])continue;tot++;if(G.vis[y]&&G.vis[y][x])vis++}
+ const inside=P.x>=r.x&&P.x<r.x+r.w&&P.y>=r.y&&P.y<r.y+r.h;if(!(inside||(tot&&vis>=tot*.5)))return;
+ D.fired=true; // 같은 층·같은 방 재발동 금지
+ const dg=G.dg|0,b=pgBand(dg,G.floor),pool=denCells(D.ri).filter(([x,y])=>![P,...COMPS].some(m=>m.hp>0&&Math.max(Math.abs(m.x-x),Math.abs(m.y-y))<=1)&&canStepAny(x,y));
+ for(let i=pool.length-1;i>0;i--){const j=rnd(i+1);[pool[i],pool[j]]=[pool[j],pool[i]]}
+ const made=[];for(const [x,y] of pool){if(made.length>=DEN38.n)break;if(G.ents.some(z=>z.x===x&&z.y===y))continue;let k=v2Single(dg,b),t=0;while((k==='gbt'||k==='pair'||k==='str'||k==='bst')&&t++<8)k=v2Single(dg,b);if(k==='gbt'||k==='pair'||k==='str'||k==='bst')k='mbt';
+  const e=v2Mk(dg,k,x,y);if(!e)continue;e.denT=G.tn|0;e.den=1;G.ents.push(e);made.push(e)}
+ if(!made.length)return;
+ try{nmScale()}catch(_){}
+ // 자동 탐험·완전 자동 정지 + 대기 중인 이동 취소
+ if(G.auto){try{autoStop('몬스터 소굴을 발견해서 멈췄어. 이제 직접 싸워 보자!')}catch(_){G.auto=false}}
+ try{queued=null;held.length=0;padDir=null}catch(_){}
+ denBanner();G.shake=Math.max(G.shake|0,8);try{snd('rare')}catch(_){}
+ for(const e of made){fx(e.x,e.y-.9,'!','#ff5a5a',30);try{burst(e.x,e.y,8,'#ff9a9a')}catch(_){}}
+ msg('숨어 있던 몬스터 '+made.length+'마리가 나타났다!');G._denN=(G._denN|0)+1}
+function denBanner(){const st=document.getElementById('stage');if(!st)return;let el=document.getElementById('denwarn');if(!el){el=document.createElement('div');el.id='denwarn';st.appendChild(el)}
+ el.textContent='몬스터 소굴이다!!';el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
+const canStepAny=(x,y)=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){if(!i&&!j)continue;if(G.m[y+j]&&G.m[y+j][x+i]&&!wall(x+i,y+j)&&canStep(x,y,i,j))return true}return false}; // 이동할 수 없는 칸 제외
+{const f0=updVis;updVis=function(...a){const r=f0(...a);try{if(G.den&&!G.den.fired&&running&&!dead)denFire()}catch(_){}return r}}
+// 등장한 턴에는 움직이거나 공격하지 않는다 (플레이어가 먼저 다음 행동을 고른다)
+{const f0=enemyAct;enemyAct=function(e){if(e&&e.den&&e.denT===(G.tn|0))return;return f0(e)}}
+{const st=document.createElement('style');st.textContent=`#denwarn{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);z-index:55;pointer-events:none;opacity:0;font-weight:900;font-size:clamp(22px,4.2vw,40px);color:#fff;background:rgba(200,40,60,.88);border:3px solid #fff;border-radius:14px;padding:8px 22px;box-shadow:0 4px 0 rgba(120,0,20,.5);white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+#denwarn.on{animation:denw 1.8s ease-out forwards}@keyframes denw{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}20%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}`;document.head.appendChild(st)}
 
 function hachiPass(){
  const inP=LDR()==='hachi'||partyList().includes('hachi');if(!inP)return;
